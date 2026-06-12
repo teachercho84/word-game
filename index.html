@@ -188,7 +188,8 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, setDoc, getDoc }
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+           collection, getDocs, addDoc, deleteDoc, doc, setDoc, getDoc }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -201,7 +202,10 @@
   };
 
   const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+  // 오프라인 캐시: 한 번 본 단어는 기기에 저장 → 재방문 시 즉시 로딩, 인터넷 불안정해도 동작
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
 
   const ADMIN_PW = "1234";
 
@@ -259,8 +263,19 @@
   async function loadUnits() {
     const list = document.getElementById("unit-list");
     list.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">로딩 중...</p>';
-    const snapshot = await getDocs(collection(db, "users", currentChild, "units"));
+    let snapshot;
+    try {
+      snapshot = await getDocs(collection(db, "users", currentChild, "units"));
+    } catch (err) {
+      list.innerHTML = '<p style="color:#e53935;text-align:center;padding:20px">불러오기 실패 😢<br>인터넷 연결을 확인하고 뒤로 갔다가 다시 들어와 주세요.</p>';
+      return;
+    }
     if (snapshot.empty) {
+      // 오프라인 상태에서 캐시에도 없는 경우는 "없음"이 아니라 "못 불러옴"
+      if (snapshot.metadata.fromCache) {
+        list.innerHTML = '<p style="color:#e53935;text-align:center;padding:20px">불러오기 실패 😢<br>인터넷 연결을 확인하고 뒤로 갔다가 다시 들어와 주세요.</p>';
+        return;
+      }
       list.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">단원이 없습니다. 아빠에게 부탁하세요!</p>';
       return;
     }
@@ -321,22 +336,45 @@
   // ════════════════════════════════════
   window.startFlashcard = async function(mode) {
     fcMode = mode;
+    document.getElementById("fc-title").textContent = mode === "all" ? "플래시카드" : "틀린 단어 플래시카드";
+    document.getElementById("fc-back-btn").onclick = () => showScreen("menu");
     if (mode === "all") {
-      const snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
+      // 화면 먼저 전환 + 로딩 표시 (네트워크 대기 중 멈춘 것처럼 보이지 않게)
+      fcShowMessage("단어 불러오는 중...", "");
+      showScreen("flashcard");
+      let snap;
+      try {
+        snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
+      } catch (err) {
+        fcShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
+        return;
+      }
+      // 오프라인 상태에서 캐시에도 없는 단원이면 빈 결과가 옴 → 실패로 안내
+      if (snap.empty && snap.metadata.fromCache) {
+        fcShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
+        return;
+      }
       currentWords = snap.docs.map(d => d.data());
+      currentWords.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); // 엑셀에 적은 순서대로
       wrongWords = [];
     } else {
       sessionWords = [...wrongWords];
       wrongWords = [];
       currentWords = sessionWords;
+      showScreen("flashcard");
     }
-    if (currentWords.length === 0) { alert("단어가 없습니다!"); return; }
+    if (currentWords.length === 0) { alert("단어가 없습니다!"); showScreen("menu"); return; }
     fcIndex = 0;
-    document.getElementById("fc-title").textContent = mode === "all" ? "플래시카드" : "틀린 단어 플래시카드";
-    document.getElementById("fc-back-btn").onclick = () => showScreen("menu");
     renderFlashcard();
-    showScreen("flashcard");
   };
+
+  // 플래시카드 영역에 로딩/에러 등 안내 문구 표시
+  function fcShowMessage(main, hint) {
+    document.getElementById("fc-word").textContent = main;
+    document.getElementById("fc-meaning").classList.add("hidden");
+    document.getElementById("fc-hint").textContent = hint;
+    document.getElementById("fc-progress").textContent = "";
+  }
 
   function renderFlashcard() {
     const w = currentWords[fcIndex];
@@ -390,20 +428,44 @@
   window.startSpelling = async function(mode) {
     spMode = mode;
     wrongWords = [];
+    document.getElementById("sp-title").textContent = mode === "all" ? "스펠링 퀴즈" : "틀린 단어 퀴즈";
+    document.getElementById("sp-back-btn").onclick = () => showScreen("menu");
     if (mode === "all") {
-      const snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
+      // 화면 먼저 전환 + 로딩 표시 (네트워크 대기 중 멈춘 것처럼 보이지 않게)
+      spShowMessage("단어 불러오는 중...", "");
+      showScreen("spelling");
+      let snap;
+      try {
+        snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
+      } catch (err) {
+        spShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
+        return;
+      }
+      // 오프라인 상태에서 캐시에도 없는 단원이면 빈 결과가 옴 → 실패로 안내
+      if (snap.empty && snap.metadata.fromCache) {
+        spShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
+        return;
+      }
       currentWords = snap.docs.map(d => d.data());
       shuffle(currentWords);
     } else {
       currentWords = shuffle([...sessionWords]);
+      showScreen("spelling");
     }
-    if (currentWords.length === 0) { alert("단어가 없습니다!"); return; }
+    if (currentWords.length === 0) { alert("단어가 없습니다!"); showScreen("menu"); return; }
     spIndex = 0;
-    document.getElementById("sp-title").textContent = mode === "all" ? "스펠링 퀴즈" : "틀린 단어 퀴즈";
-    document.getElementById("sp-back-btn").onclick = () => showScreen("menu");
     renderSpelling();
-    showScreen("spelling");
   };
+
+  // 스펠링 퀴즈 영역에 로딩/에러 등 안내 문구 표시
+  function spShowMessage(main, sub) {
+    document.getElementById("sp-meaning").textContent = main;
+    document.getElementById("sp-input").value = "";
+    document.getElementById("sp-result").textContent = sub;
+    document.getElementById("sp-result").className = "result-msg";
+    document.getElementById("sp-progress").textContent = "";
+    document.getElementById("sp-next-btn").classList.add("hidden");
+  }
 
   function renderSpelling() {
     const w = currentWords[spIndex];
@@ -529,6 +591,7 @@
   speechSynthesis.addEventListener("voiceschanged", () => { cachedVoice = null; getEnglishVoice(); });
 
   function speakTTS(text) {
+    speechSynthesis.cancel(); // 연타 시 발음이 대기열에 쌓여 버벅이는 것 방지
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "en-US";
     const voice = getEnglishVoice();
@@ -690,6 +753,7 @@
     if (!adminUnit) return;
     const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
     const words = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    words.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     document.getElementById("admin-word-count").textContent = words.length;
     const list = document.getElementById("admin-word-list");
     if (words.length === 0) {
@@ -713,12 +777,13 @@
     const meaning = document.getElementById("new-meaning").value.trim();
     if (!word || !meaning) { document.getElementById("word-error").textContent = "단어와 뜻을 모두 입력하세요."; return; }
     document.getElementById("word-error").textContent = "";
-    await addDoc(collection(db, "users", adminChild, "units", adminUnit.id, "words"), { word, meaning });
+    await addDoc(collection(db, "users", adminChild, "units", adminUnit.id, "words"), { word, meaning, order: adminUnit.wordCount || 0 });
     document.getElementById("new-word").value = "";
     document.getElementById("new-meaning").value = "";
     // wordCount 업데이트
     const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
     await setDoc(doc(db, "users", adminChild, "units", adminUnit.id), { wordCount: snap.size }, { merge: true });
+    adminUnit.wordCount = snap.size;
     loadAdminWords();
     loadAdminUnits();
   };
@@ -728,6 +793,7 @@
     await deleteDoc(doc(db, "users", adminChild, "units", adminUnit.id, "words", id));
     const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
     await setDoc(doc(db, "users", adminChild, "units", adminUnit.id), { wordCount: snap.size }, { merge: true });
+    adminUnit.wordCount = snap.size;
     loadAdminWords();
     loadAdminUnits();
   };
@@ -737,22 +803,38 @@
     if (!adminUnit) { alert("단원을 먼저 선택하세요."); return; }
     const file = event.target.files[0];
     if (!file) return;
-    const text = await file.text();
-    const lines = text.split(/\r?\n/).filter(l => l.trim());
-    let count = 0;
-    for (const line of lines) {
-      const parts = line.split(",");
-      if (parts.length < 2) continue;
-      const word = parts[0].trim();
-      const meaning = parts[1].trim();
-      if (!word || !meaning || word === "단어" || word === "word") continue; // 헤더 스킵
-      await addDoc(collection(db, "users", adminChild, "units", adminUnit.id, "words"), { word, meaning });
-      count++;
+    const msg = document.getElementById("upload-msg");
+    msg.textContent = "업로드 중...";
+    try {
+      // 파일에서 [단어, 뜻] 행 추출 (.xlsx는 SheetJS로 파싱, 그 외는 CSV 텍스트)
+      let rows;
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+        const XLSX = await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
+        const wb = XLSX.read(await file.arrayBuffer());
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      } else {
+        const text = await file.text();
+        rows = text.split(/\r?\n/).map(l => l.split(","));
+      }
+      let order = adminUnit.wordCount || 0; // 이어붙이기 업로드 대비: 기존 단어 수부터 순번 시작
+      let count = 0;
+      for (const parts of rows) {
+        if (!parts || parts.length < 2) continue;
+        const word = String(parts[0] ?? "").trim();
+        const meaning = String(parts[1] ?? "").trim();
+        if (!word || !meaning || word === "단어" || word === "word") continue; // 헤더 스킵
+        await addDoc(collection(db, "users", adminChild, "units", adminUnit.id, "words"), { word, meaning, order: order++ });
+        count++;
+      }
+      const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
+      await setDoc(doc(db, "users", adminChild, "units", adminUnit.id), { wordCount: snap.size }, { merge: true });
+      adminUnit.wordCount = snap.size;
+      msg.textContent = `${count}개 단어가 추가되었습니다!`;
+    } catch (err) {
+      msg.textContent = "업로드 실패: " + err.message;
     }
-    const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
-    await setDoc(doc(db, "users", adminChild, "units", adminUnit.id), { wordCount: snap.size }, { merge: true });
-    document.getElementById("upload-msg").textContent = `${count}개 단어가 추가되었습니다!`;
-    setTimeout(() => document.getElementById("upload-msg").textContent = "", 3000);
+    setTimeout(() => msg.textContent = "", 3000);
     event.target.value = "";
     loadAdminWords();
     loadAdminUnits();
