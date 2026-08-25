@@ -62,10 +62,16 @@
     <div class="input-row" style="margin-bottom:16px">
       <input type="text" id="photo-unit-name" placeholder="단원 이름" />
     </div>
-    <label style="display:inline-block;margin-bottom:12px">
-      <input type="file" id="photo-file" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(event)" />
-      <span class="btn btn-secondary" style="cursor:pointer;display:inline-block">사진 선택 (여러 장 가능)</span>
-    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <label style="display:inline-block">
+        <input type="file" id="photo-camera" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(event)" />
+        <span class="btn btn-secondary" style="cursor:pointer;display:inline-block">📷 바로 촬영하기</span>
+      </label>
+      <label style="display:inline-block">
+        <input type="file" id="photo-file" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(event)" />
+        <span class="btn btn-secondary" style="cursor:pointer;display:inline-block">사진 선택 (여러 장 가능)</span>
+      </label>
+    </div>
     <div class="ocr-thumbs" id="photo-thumbs"></div>
     <div class="ocr-progress" id="photo-progress"></div>
     <div id="photo-rows"></div>
@@ -382,6 +388,7 @@
     document.getElementById("photo-progress").textContent = "";
     document.getElementById("photo-error").textContent = "";
     document.getElementById("photo-file").value = "";
+    document.getElementById("photo-camera").value = "";
     renderPhotoRows();
     showScreen("photo");
   };

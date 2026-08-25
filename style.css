@@ -48,6 +48,7 @@ h1 {
 .btn-secondary {
   background: #e8eaf6;
   color: #5c6bc0;
+  border: 2px solid #9fa8da;
 }
 .btn-secondary:hover { background: #c5cae9; }
 
