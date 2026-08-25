@@ -44,6 +44,41 @@
   </div>
 
   <div class="unit-list" id="unit-list"></div>
+  <button class="btn btn-secondary" style="margin-top:16px;width:100%" onclick="startPhotoUnit()">📷 사진으로 새 단원 만들기</button>
+
+  <details class="completed-section hidden" id="completed-section">
+    <summary class="completed-summary">✅ 완료한 단원 (<span id="completed-count">0</span>개)</summary>
+    <div class="unit-list" id="completed-unit-list" style="margin-top:12px"></div>
+  </details>
+</div>
+
+<!-- ████ 3.5. 사진으로 단원 만들기 ████ -->
+<div id="screen-photo" class="hidden">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goToUnits()">← 뒤로</button>
+    <h2>사진으로 단원 만들기</h2>
+  </div>
+  <div class="card" style="width:100%">
+    <div class="input-row" style="margin-bottom:16px">
+      <input type="text" id="photo-unit-name" placeholder="단원 이름" />
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <label style="display:inline-block">
+        <input type="file" id="photo-camera" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(event)" />
+        <span class="btn btn-secondary" style="cursor:pointer;display:inline-block">📷 바로 촬영하기</span>
+      </label>
+      <label style="display:inline-block">
+        <input type="file" id="photo-file" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(event)" />
+        <span class="btn btn-secondary" style="cursor:pointer;display:inline-block">사진 선택 (여러 장 가능)</span>
+      </label>
+    </div>
+    <div class="ocr-thumbs" id="photo-thumbs"></div>
+    <div class="ocr-progress" id="photo-progress"></div>
+    <div id="photo-rows"></div>
+    <button class="btn btn-secondary" style="margin-top:8px" onclick="addPhotoRowEl()">+ 행 추가</button>
+    <div class="error-msg" id="photo-error" style="margin-top:10px"></div>
+    <button class="btn btn-primary" style="margin-top:16px;width:100%" onclick="savePhotoUnit()">저장</button>
+  </div>
 </div>
 
 <!-- ████ 4. 학습 메뉴 화면 ████ -->
@@ -191,6 +226,8 @@
   import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
            collection, getDocs, addDoc, deleteDoc, doc, setDoc, getDoc }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFunctions, httpsCallable }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCZNfN3U7phNGGgSQ5Wmz26afY7VYi0uMc",
@@ -206,6 +243,8 @@
   const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
+  const functions = getFunctions(app, "asia-northeast3");
+  const extractWordsFromImage = httpsCallable(functions, "extractWordsFromImage");
 
   const ADMIN_PW = "1234";
 
@@ -222,7 +261,7 @@
   let hintCount = 0;
 
   // ── 화면 전환 ──
-  const screens = ["login","admin-login","units","menu","flashcard","spelling","complete","admin"];
+  const screens = ["login","admin-login","units","photo","menu","flashcard","spelling","complete","admin"];
   window.showScreen = function(name) {
     screens.forEach(s => document.getElementById("screen-" + s).classList.add("hidden"));
     document.getElementById("screen-" + name).classList.remove("hidden");
@@ -260,9 +299,27 @@
   // ════════════════════════════════════
   // ── 학생: 단원 목록 ──
   // ════════════════════════════════════
+  function renderUnitItem(unit) {
+    const item = document.createElement("div");
+    item.className = "unit-item";
+    const done = unit.completed ? true : false;
+    item.innerHTML = `
+      <div>
+        <div class="unit-name">${unit.name}</div>
+        <div class="unit-info">${unit.wordCount || 0}개 단어</div>
+      </div>
+      <span class="unit-badge ${done ? 'badge-done' : 'badge-todo'}">${done ? '✅ 완료' : '학습 중'}</span>
+    `;
+    item.onclick = () => selectUnit(unit);
+    return item;
+  }
+
   async function loadUnits() {
     const list = document.getElementById("unit-list");
+    const completedSection = document.getElementById("completed-section");
+    const completedList = document.getElementById("completed-unit-list");
     list.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">로딩 중...</p>';
+    completedSection.classList.add("hidden");
     let snapshot;
     try {
       snapshot = await getDocs(collection(db, "users", currentChild, "units"));
@@ -279,24 +336,25 @@
       list.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">단원이 없습니다. 아빠에게 부탁하세요!</p>';
       return;
     }
-    list.innerHTML = "";
     const units = [];
     snapshot.forEach(d => units.push({ id: d.id, ...d.data() }));
     units.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    units.forEach(unit => {
-      const item = document.createElement("div");
-      item.className = "unit-item";
-      const done = unit.completed ? true : false;
-      item.innerHTML = `
-        <div>
-          <div class="unit-name">${unit.name}</div>
-          <div class="unit-info">${unit.wordCount || 0}개 단어</div>
-        </div>
-        <span class="unit-badge ${done ? 'badge-done' : 'badge-todo'}">${done ? '✅ 완료' : '학습 중'}</span>
-      `;
-      item.onclick = () => selectUnit(unit);
-      list.appendChild(item);
-    });
+    const inProgress = units.filter(u => !u.completed);
+    const completed = units.filter(u => u.completed);
+
+    list.innerHTML = "";
+    if (inProgress.length === 0) {
+      list.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">학습 중인 단원이 없습니다. 완료한 단원을 확인해보세요!</p>';
+    } else {
+      inProgress.forEach(unit => list.appendChild(renderUnitItem(unit)));
+    }
+
+    completedList.innerHTML = "";
+    if (completed.length > 0) {
+      completed.forEach(unit => completedList.appendChild(renderUnitItem(unit)));
+      document.getElementById("completed-count").textContent = completed.length;
+      completedSection.classList.remove("hidden");
+    }
   }
 
   function selectUnit(unit) {
@@ -329,6 +387,118 @@
     }, { merge: true });
     currentUnit.completed = newCompleted;
     updateCompleteBtn();
+  };
+
+  // ════════════════════════════════════
+  // ── 학생: 사진으로 단원 만들기 ──
+  // ════════════════════════════════════
+  let photoPairs = [];
+  let photoUnitNameEdited = false;
+
+  window.startPhotoUnit = function() {
+    photoPairs = [];
+    photoUnitNameEdited = false;
+    document.getElementById("photo-unit-name").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("photo-thumbs").innerHTML = "";
+    document.getElementById("photo-progress").textContent = "";
+    document.getElementById("photo-error").textContent = "";
+    document.getElementById("photo-file").value = "";
+    document.getElementById("photo-camera").value = "";
+    renderPhotoRows();
+    showScreen("photo");
+  };
+
+  document.getElementById("photo-unit-name").addEventListener("input", () => { photoUnitNameEdited = true; });
+
+  window.handlePhotoSelect = async function(event) {
+    const files = Array.from(event.target.files);
+    if (files.length === 0) return;
+    const thumbs = document.getElementById("photo-thumbs");
+    const progress = document.getElementById("photo-progress");
+    const errorEl = document.getElementById("photo-error");
+    errorEl.textContent = "";
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const thumbImg = document.createElement("img");
+      thumbImg.className = "ocr-thumb";
+      thumbImg.src = URL.createObjectURL(file);
+      thumbs.appendChild(thumbImg);
+      progress.textContent = `사진 ${i + 1}/${files.length} 분석 중...`;
+      try {
+        const canvas = await prepareImage(file);
+        const imageBase64 = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+        const result = await extractWordsFromImage({ imageBase64 });
+        const { pairs, suggestedTitle } = result.data || {};
+        photoPairs.push(...(pairs || []));
+        if (suggestedTitle && !photoUnitNameEdited) {
+          document.getElementById("photo-unit-name").value = suggestedTitle;
+        }
+      } catch (err) {
+        errorEl.textContent = `사진 ${i + 1} 인식 실패: ${err.message}`;
+      }
+    }
+    progress.textContent = "";
+    renderPhotoRows();
+    event.target.value = "";
+  };
+
+  function prepareImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1600;
+        let { width, height } = img;
+        if (width > height && width > maxSide) {
+          height = Math.round(height * maxSide / width);
+          width = maxSide;
+        } else if (height >= width && height > maxSide) {
+          width = Math.round(width * maxSide / height);
+          height = maxSide;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(img.src);
+        resolve(canvas);
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function renderPhotoRows() {
+    const container = document.getElementById("photo-rows");
+    container.innerHTML = photoPairs.map((p, i) => `
+      <div class="ocr-row">
+        <input type="text" value="${(p.word || "").replace(/"/g, "&quot;")}" placeholder="영어 단어" oninput="photoPairs[${i}].word=this.value" />
+        <input type="text" value="${(p.meaning || "").replace(/"/g, "&quot;")}" placeholder="뜻" oninput="photoPairs[${i}].meaning=this.value" />
+        <button class="btn-danger" onclick="deletePhotoRow(${i})">삭제</button>
+      </div>
+    `).join("");
+  }
+
+  window.deletePhotoRow = function(i) {
+    photoPairs.splice(i, 1);
+    renderPhotoRows();
+  };
+
+  window.addPhotoRowEl = function() {
+    photoPairs.push({ word: "", meaning: "" });
+    renderPhotoRows();
+  };
+
+  window.savePhotoUnit = async function() {
+    const name = document.getElementById("photo-unit-name").value.trim();
+    const errorEl = document.getElementById("photo-error");
+    if (!name) { errorEl.textContent = "단원 이름을 입력하세요."; return; }
+    const pairs = photoPairs.filter(p => p.word.trim() && p.meaning.trim());
+    if (pairs.length === 0) { errorEl.textContent = "저장할 단어가 없습니다."; return; }
+    errorEl.textContent = "";
+    const ref = doc(collection(db, "users", currentChild, "units"));
+    await setDoc(ref, { name, wordCount: 0, completed: false, createdAt: Date.now() });
+    await saveWordsBulk(currentChild, ref.id, pairs);
+    goToUnits();
   };
 
   // ════════════════════════════════════
@@ -798,6 +968,17 @@
     loadAdminUnits();
   };
 
+  // ── 단어 일괄 저장 (CSV/엑셀 업로드 · 사진 업로드 공용) ──
+  async function saveWordsBulk(child, unitId, pairs, startOrder = 0) {
+    let order = startOrder;
+    for (const { word, meaning } of pairs) {
+      await addDoc(collection(db, "users", child, "units", unitId, "words"), { word, meaning, order: order++ });
+    }
+    const snap = await getDocs(collection(db, "users", child, "units", unitId, "words"));
+    await setDoc(doc(db, "users", child, "units", unitId), { wordCount: snap.size }, { merge: true });
+    return snap.size;
+  }
+
   // ── CSV 업로드 ──
   window.handleFileUpload = async function(event) {
     if (!adminUnit) { alert("단원을 먼저 선택하세요."); return; }
@@ -817,20 +998,17 @@
         const text = await file.text();
         rows = text.split(/\r?\n/).map(l => l.split(","));
       }
-      let order = adminUnit.wordCount || 0; // 이어붙이기 업로드 대비: 기존 단어 수부터 순번 시작
-      let count = 0;
+      const pairs = [];
       for (const parts of rows) {
         if (!parts || parts.length < 2) continue;
         const word = String(parts[0] ?? "").trim();
         const meaning = String(parts[1] ?? "").trim();
         if (!word || !meaning || word === "단어" || word === "word") continue; // 헤더 스킵
-        await addDoc(collection(db, "users", adminChild, "units", adminUnit.id, "words"), { word, meaning, order: order++ });
-        count++;
+        pairs.push({ word, meaning });
       }
-      const snap = await getDocs(collection(db, "users", adminChild, "units", adminUnit.id, "words"));
-      await setDoc(doc(db, "users", adminChild, "units", adminUnit.id), { wordCount: snap.size }, { merge: true });
-      adminUnit.wordCount = snap.size;
-      msg.textContent = `${count}개 단어가 추가되었습니다!`;
+      // 이어붙이기 업로드 대비: 기존 단어 수부터 순번 시작
+      adminUnit.wordCount = await saveWordsBulk(adminChild, adminUnit.id, pairs, adminUnit.wordCount || 0);
+      msg.textContent = `${pairs.length}개 단어가 추가되었습니다!`;
     } catch (err) {
       msg.textContent = "업로드 실패: " + err.message;
     }

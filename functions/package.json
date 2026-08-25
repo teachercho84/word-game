@@ -1,0 +1,12 @@
+{
+  "name": "functions",
+  "description": "Cloud Functions for 조씨네 영어 학습방",
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-functions": "^6.0.1"
+  },
+  "private": true
+}
