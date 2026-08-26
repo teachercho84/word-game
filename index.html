@@ -7,13 +7,25 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>조씨네 영어 학습방</title>
-  <link rel="stylesheet" href="style.css?v=20260323" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@400;500;600;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20260826" />
 </head>
 <body>
 
+<span class="bg-decor bg-decor-1" aria-hidden="true">⭐</span>
+<span class="bg-decor bg-decor-2" aria-hidden="true">☁️</span>
+<span class="bg-decor bg-decor-3" aria-hidden="true">💗</span>
+<span class="bg-decor bg-decor-4" aria-hidden="true">⭐</span>
+
 <!-- ████ 1. 로그인 화면 ████ -->
 <div id="screen-login">
-  <h1>조씨네 영어 학습방</h1>
+  <div class="title-row">
+    <span class="mascot-star" aria-hidden="true">⭐</span>
+    <h1>조씨네 영어 학습방</h1>
+    <span class="mascot-star" aria-hidden="true">⭐</span>
+  </div>
   <p class="subtitle">사랑하는 우리 딸들 화이팅!! 아빠가!</p>
   <div class="login-btns">
     <button class="login-btn-child" onclick="loginChild('연우')">조연우</button>
@@ -154,6 +166,10 @@
 
 <!-- ████ 7. 완료 화면 ████ -->
 <div id="screen-complete" class="hidden">
+  <div class="confetti" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
   <div class="complete-emoji">🎉</div>
   <div class="complete-title" id="complete-title">완료!</div>
   <div class="complete-desc" id="complete-desc"></div>
@@ -188,7 +204,7 @@
 
   <!-- 단어 관리 -->
   <div class="admin-section" style="max-width:540px;width:100%" id="admin-word-section">
-    <h3>단어 관리 - <span id="admin-unit-label" style="color:#5c6bc0">단원을 선택하세요</span></h3>
+    <h3>단어 관리 - <span id="admin-unit-label" style="color:#9678D9">단원을 선택하세요</span></h3>
 
     <!-- 하나씩 추가 -->
     <div style="margin-bottom:20px">
