@@ -1,3 +1,12 @@
+/* 한글 본문 글꼴: Pretendard (Jua/Fredoka에 없는 한글 글자는 이 글꼴로 대신 표시) */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('PretendardVariable.woff2') format('woff2-variations');
+}
+
 :root {
   --bg-pink: #FFF3F8;
   --bg-lavender: #F1E8FF;
@@ -14,9 +23,9 @@
   --text-body: #8B7A9E;
   --white: #FFFFFF;
 
-  --font-display: 'Jua', 'Segoe UI', sans-serif;
-  --font-word: 'Fredoka', 'Segoe UI', sans-serif;
-  --font-body: 'Gowun Dodum', 'Segoe UI', sans-serif;
+  --font-display: 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-word: 'Fredoka', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
   --shadow-soft: 0 6px 18px rgba(184, 138, 200, 0.18);
   --shadow-lift: 0 10px 24px rgba(184, 138, 200, 0.28);
@@ -95,6 +104,7 @@ h2 {
 
 .subtitle {
   font-family: var(--font-body);
+  font-weight: 500;
   color: var(--text-body);
   font-size: 1rem;
   text-align: center;
