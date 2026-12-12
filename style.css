@@ -349,6 +349,7 @@ h2 {
 }
 
 .flashcard {
+  position: relative;
   width: 100%;
   background: white;
   border: 3px solid var(--bg-lavender);
@@ -395,7 +396,9 @@ h2 {
 }
 
 /* ── 스펠링 퀴즈 화면 ── */
-#screen-spelling {
+#screen-spelling,
+#screen-meaning,
+#screen-dictation {
   width: 100%;
   max-width: 480px;
   display: flex;
@@ -668,6 +671,101 @@ h2 {
   outline: none;
 }
 #screen-admin-login input:focus { border-color: var(--primary); }
+
+/* ── 🤔 헷갈려요 버튼 (플래시카드 모서리 / 받아쓰기 정답 목록) ── */
+.btn-hard {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-lavender);
+  color: var(--text-body);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.btn-hard:hover { background: #FFF0C2; transform: scale(1.05); }
+.btn-hard:active { transform: scale(0.94); }
+.btn-hard.on {
+  background: var(--accent-yellow);
+  color: var(--text-dark);
+  border-color: #F2B93B;
+  font-weight: 700;
+}
+
+/* ── 뜻 맞히기 ── */
+.mq-word {
+  font-family: var(--font-word);
+  font-weight: 600;
+  font-size: 2.2rem;
+  color: var(--text-dark);
+  word-break: break-word;
+}
+#mq-input { font-family: var(--font-body); }
+#mq-input:disabled { background: #FAF7FD; }
+
+/* ── 받아쓰기 ── */
+#screen-dictation .spelling-card { gap: 14px; }
+.dict-big { font-size: 3.2rem; line-height: 1; }
+.dict-lead { font-family: var(--font-display); font-size: 1.3rem; color: var(--text-dark); }
+.dict-sub { font-size: 0.9rem; color: var(--text-body); }
+.dict-note { font-size: 0.85rem; color: var(--text-body); min-height: 1.2em; }
+.dict-progress { font-family: var(--font-word); font-size: 1.1rem; color: var(--text-body); }
+.dict-timer {
+  font-family: var(--font-word);
+  font-weight: 600;
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--primary-dark);
+}
+.dict-interval {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  color: var(--text-dark);
+}
+.dict-interval select {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  padding: 8px 14px;
+  border: 2px solid var(--secondary);
+  border-radius: 12px;
+  background: white;
+  color: var(--text-dark);
+}
+.dict-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.dict-answers { width: 100%; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; text-align: left; }
+.dict-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-pink);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.dict-num { font-family: var(--font-word); color: var(--text-body); min-width: 2em; }
+.dict-text { flex: 1; min-width: 0; }
+.dict-en { font-family: var(--font-word); font-weight: 600; font-size: 1.1rem; color: var(--text-dark); }
+.dict-ko { font-size: 0.9rem; color: var(--text-body); }
+.dict-row .btn-hard.dict-hard { position: static; padding: 6px 10px; font-size: 1rem; }
+.dict-row .dict-sound { width: 40px; height: 40px; font-size: 1.15rem; flex-shrink: 0; }
+
+/* ── 단원 삭제 버튼 (메뉴 맨 아래) ── */
+.btn-delete-unit {
+  margin-top: 28px;
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  font-size: 0.9rem;
+}
+.btn-delete-unit:disabled { opacity: 0.6; cursor: wait; }
 
 .hidden { display: none !important; }
 

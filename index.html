@@ -7,6 +7,11 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>조씨네 영어 학습방</title>
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#FF8FAB" />
+  <meta name="apple-mobile-web-app-title" content="영어 학습방" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@400;500;600;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
@@ -107,11 +112,25 @@
         <div class="menu-desc">단어 카드로 전체 단어 익히기</div>
       </div>
     </button>
-    <button class="menu-item" onclick="startSpelling('all')">
+    <button class="menu-item" onclick="openTestMode('spelling')">
       <span class="menu-icon">✏️</span>
       <div class="menu-text">
         <div class="menu-title">스펠링 퀴즈</div>
         <div class="menu-desc">뜻을 보고 영어 단어 입력하기</div>
+      </div>
+    </button>
+    <button class="menu-item" onclick="openTestMode('meaning')">
+      <span class="menu-icon">🔤</span>
+      <div class="menu-text">
+        <div class="menu-title">뜻 맞히기</div>
+        <div class="menu-desc">영어 단어를 보고 뜻 입력하기</div>
+      </div>
+    </button>
+    <button class="menu-item" onclick="startDictationSetup()">
+      <span class="menu-icon">📝</span>
+      <div class="menu-text">
+        <div class="menu-title">받아쓰기</div>
+        <div class="menu-desc">단어를 불러주면 공책에 직접 쓰기</div>
       </div>
     </button>
     <button class="menu-item" id="btn-wrong" onclick="startWrongStudy()" disabled>
@@ -123,6 +142,31 @@
     </button>
   </div>
   <button id="btn-complete" onclick="toggleComplete()" style="margin-top:16px;width:100%;max-width:400px;padding:14px;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;background:#e8f5e9;color:#388e3c;">✅ 완료로 표시하기</button>
+  <button class="btn btn-danger btn-delete-unit" id="btn-delete-unit" onclick="deleteCurrentUnit()">🗑 이 단원 삭제</button>
+</div>
+
+<!-- ████ 4.5. 시험 범위 선택 (스펠링 / 뜻 맞히기 공용) ████ -->
+<div id="screen-mode" class="hidden">
+  <div class="screen-header">
+    <button class="btn-back" onclick="showScreen('menu')">← 뒤로</button>
+    <h2 id="mode-title">시험 범위</h2>
+  </div>
+  <div class="menu-list">
+    <button class="menu-item" onclick="startTest('all')">
+      <span class="menu-icon">📚</span>
+      <div class="menu-text">
+        <div class="menu-title">전체 단원</div>
+        <div class="menu-desc">이 단원의 모든 단어</div>
+      </div>
+    </button>
+    <button class="menu-item" id="btn-hard-mode" onclick="startTest('hard')" disabled>
+      <span class="menu-icon">🤔</span>
+      <div class="menu-text">
+        <div class="menu-title">헷갈리는 단어</div>
+        <div class="menu-desc" id="hard-desc">불러오는 중...</div>
+      </div>
+    </button>
+  </div>
 </div>
 
 <!-- ████ 5. 플래시카드 화면 ████ -->
@@ -132,6 +176,7 @@
     <h2 id="fc-title">플래시카드</h2>
   </div>
   <div class="flashcard" onclick="toggleMeaning()">
+    <button class="btn-hard" id="fc-hard-btn" onclick="toggleHard(event)" aria-pressed="false">🤔 <span>헷갈려요</span></button>
     <button class="btn-sound" onclick="speakWord(event)">🔊</button>
     <div class="fc-word" id="fc-word">-</div>
     <div class="fc-meaning hidden" id="fc-meaning">-</div>
@@ -162,6 +207,79 @@
     <button class="btn btn-secondary" id="sp-next-btn" onclick="spNext()">다음 문제 ▶</button>
   </div>
   <div class="progress-text" id="sp-progress"></div>
+</div>
+
+<!-- ████ 6.5. 뜻 맞히기 화면 (영어 → 한글) ████ -->
+<div id="screen-meaning" class="hidden">
+  <div class="screen-header" style="width:100%;max-width:480px">
+    <button class="btn-back" id="mq-back-btn">← 뒤로</button>
+    <h2 id="mq-title">뜻 맞히기</h2>
+  </div>
+  <div class="spelling-card">
+    <button class="btn-sound" onclick="speakMeaningWord()">🔊</button>
+    <div class="mq-word" id="mq-word">-</div>
+    <input class="sp-input" type="text" id="mq-input" placeholder="뜻을 입력하세요" autocomplete="off" />
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-primary" id="mq-check-btn" onclick="checkMeaning()">확인</button>
+    </div>
+    <div class="result-msg" id="mq-result"></div>
+    <button class="btn btn-secondary hidden" id="mq-agree-btn" onclick="acceptMeaning()">내 답도 맞아요</button>
+    <button class="btn btn-secondary hidden" id="mq-next-btn" onclick="mqNext()">다음 문제 ▶</button>
+  </div>
+  <div class="progress-text" id="mq-progress"></div>
+</div>
+
+<!-- ████ 6.7. 받아쓰기 화면 ████ -->
+<div id="screen-dictation" class="hidden">
+  <div class="screen-header" style="width:100%;max-width:480px">
+    <button class="btn-back" onclick="leaveDictation()">← 뒤로</button>
+    <h2>받아쓰기</h2>
+  </div>
+
+  <!-- 시작 전 -->
+  <div class="spelling-card" id="dict-setup">
+    <div class="dict-big">📝</div>
+    <div class="dict-lead">공책을 펴고 연필을 준비하세요</div>
+    <div class="dict-sub" id="dict-setup-info"></div>
+    <label class="dict-interval">단어 간격
+      <select id="dict-interval">
+        <option value="20">20초</option>
+        <option value="30" selected>30초</option>
+        <option value="45">45초</option>
+        <option value="60">60초</option>
+      </select>
+    </label>
+    <div class="dict-note" id="dict-wake-note"></div>
+    <button class="btn btn-primary" id="dict-start-btn" onclick="startDictation()">받아쓰기 시작</button>
+  </div>
+
+  <!-- 진행 중 -->
+  <div class="spelling-card hidden" id="dict-run">
+    <div class="dict-progress" id="dict-progress">1 / 1</div>
+    <div class="dict-big" id="dict-icon">🎧</div>
+    <div class="dict-lead" id="dict-status">듣고 공책에 쓰세요</div>
+    <div class="dict-timer" id="dict-timer">30</div>
+    <div class="dict-sub">다음 단어까지 남은 시간(초)</div>
+    <div class="dict-btns">
+      <button class="btn btn-secondary" onclick="dictReplay()">🔊 다시 듣기</button>
+      <button class="btn btn-secondary" id="dict-pause-btn" onclick="dictTogglePause()">⏸ 일시정지</button>
+    </div>
+    <div class="dict-btns">
+      <button class="btn btn-secondary" onclick="dictSkip()">다음 단어 ▶</button>
+      <button class="btn btn-secondary" onclick="dictStop()">그만하기</button>
+    </div>
+  </div>
+
+  <!-- 끝난 뒤 정답 목록 -->
+  <div class="spelling-card hidden" id="dict-result">
+    <div class="dict-big">✅</div>
+    <div class="dict-lead">받아쓰기 끝! 공책과 비교해 보세요</div>
+    <div class="dict-answers" id="dict-answers"></div>
+    <div class="dict-btns">
+      <button class="btn btn-secondary" onclick="startDictationSetup()">다시 하기</button>
+      <button class="btn btn-primary" onclick="showScreen('menu')">학습 메뉴로</button>
+    </div>
+  </div>
 </div>
 
 <!-- ████ 7. 완료 화면 ████ -->
@@ -240,7 +358,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-           collection, getDocs, addDoc, deleteDoc, doc, setDoc, getDoc }
+           collection, getDocs, addDoc, deleteDoc, doc, setDoc, getDoc, query, where }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { getFunctions, httpsCallable }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
@@ -275,12 +393,16 @@
   let spMode = "all";          // "all" | "wrong"
   let fcMode = "all";
   let hintCount = 0;
+  let dict = null;             // 받아쓰기 진행 상태 (진행 중일 때만 값이 있음)
 
   // ── 화면 전환 ──
-  const screens = ["login","admin-login","units","photo","menu","flashcard","spelling","complete","admin"];
+  const screens = ["login","admin-login","units","photo","menu","mode","flashcard","spelling","meaning","dictation","complete","admin"];
   window.showScreen = function(name) {
+    // 받아쓰기 화면을 벗어나면 타이머·음성·화면 켜짐 유지를 정리
+    if (name !== "dictation" && dict) stopDictationTimers();
     screens.forEach(s => document.getElementById("screen-" + s).classList.add("hidden"));
     document.getElementById("screen-" + name).classList.remove("hidden");
+    if (name === "menu" || name === "mode") refreshHardCount();
   };
 
   // ── 로그인 ──
@@ -518,6 +640,57 @@
   };
 
   // ════════════════════════════════════
+  // ── 공통: 단원 단어 불러오기 / 🤔 헷갈리는 단어 ──
+  // ════════════════════════════════════
+  // 현재 단원의 단어를 order 순서로 불러온다. 실패하면 null.
+  async function loadUnitWords() {
+    let snap;
+    try {
+      snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
+    } catch (err) {
+      return null;
+    }
+    // 오프라인 상태에서 캐시에도 없는 단원이면 빈 결과가 옴 → 실패로 처리
+    if (snap.empty && snap.metadata.fromCache) return null;
+    const words = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    words.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); // 엑셀에 적은 순서대로
+    return words;
+  }
+
+  // 메뉴의 "헷갈리는 단어 (N개)" 항목 갱신 (hard:true 인 단어만 조회)
+  async function refreshHardCount() {
+    const unitId = currentUnit?.id;
+    const btn = document.getElementById("btn-hard-mode");
+    const setAll = (n, text) => {
+      btn.disabled = !(n > 0);
+      document.getElementById("hard-desc").textContent = text;
+    };
+    if (!unitId) return;
+    setAll(0, "불러오는 중...");
+    try {
+      const snap = await getDocs(query(
+        collection(db, "users", currentChild, "units", unitId, "words"), where("hard", "==", true)));
+      if (currentUnit?.id !== unitId) return; // 그 사이 다른 단원으로 이동함
+      const n = snap.size;
+      setAll(n, n > 0 ? `🤔 표시한 단어 ${n}개만 풀기` : "플래시카드에서 🤔 헷갈려요를 눌러 표시하세요");
+    } catch (err) {
+      if (currentUnit?.id === unitId) setAll(0, "불러오지 못했어요");
+    }
+  }
+
+  // 스펠링 퀴즈 / 뜻 맞히기를 눌렀을 때: 전체 단원 or 헷갈리는 단어 고르기
+  let testKind = "spelling";
+  window.openTestMode = function(kind) {
+    testKind = kind;
+    document.getElementById("mode-title").textContent = kind === "spelling" ? "스펠링 퀴즈" : "뜻 맞히기";
+    showScreen("mode");
+  };
+  window.startTest = function(mode) {
+    if (testKind === "spelling") startSpelling(mode);
+    else startMeaning(mode);
+  };
+
+  // ════════════════════════════════════
   // ── 학생: 플래시카드 ──
   // ════════════════════════════════════
   window.startFlashcard = async function(mode) {
@@ -528,20 +701,12 @@
       // 화면 먼저 전환 + 로딩 표시 (네트워크 대기 중 멈춘 것처럼 보이지 않게)
       fcShowMessage("단어 불러오는 중...", "");
       showScreen("flashcard");
-      let snap;
-      try {
-        snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
-      } catch (err) {
+      const words = await loadUnitWords();
+      if (!words) {
         fcShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
         return;
       }
-      // 오프라인 상태에서 캐시에도 없는 단원이면 빈 결과가 옴 → 실패로 안내
-      if (snap.empty && snap.metadata.fromCache) {
-        fcShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
-        return;
-      }
-      currentWords = snap.docs.map(d => d.data());
-      currentWords.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); // 엑셀에 적은 순서대로
+      currentWords = words;
       wrongWords = [];
     } else {
       sessionWords = [...wrongWords];
@@ -556,6 +721,7 @@
 
   // 플래시카드 영역에 로딩/에러 등 안내 문구 표시
   function fcShowMessage(main, hint) {
+    document.getElementById("fc-hard-btn").classList.add("hidden");
     document.getElementById("fc-word").textContent = main;
     document.getElementById("fc-meaning").classList.add("hidden");
     document.getElementById("fc-hint").textContent = hint;
@@ -570,6 +736,7 @@
     document.getElementById("fc-hint").textContent = "카드를 눌러 뜻 확인";
     document.getElementById("fc-progress").textContent = `${fcIndex + 1} / ${currentWords.length}`;
     document.querySelector(".nav-btns .btn-primary").disabled = false;
+    renderHardBtn();
     // 현재 + 다음 단어 미리 fetch
     prefetchAudio(w.word);
     if (currentWords[fcIndex + 1]) prefetchAudio(currentWords[fcIndex + 1].word);
@@ -580,6 +747,32 @@
     const hint = document.getElementById("fc-hint");
     el.classList.toggle("hidden");
     hint.textContent = el.classList.contains("hidden") ? "카드를 눌러 뜻 확인" : "";
+  };
+
+  function renderHardBtn() {
+    const btn = document.getElementById("fc-hard-btn");
+    const w = currentWords[fcIndex];
+    btn.classList.remove("hidden");
+    const on = !!(w && w.hard);
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  // 🤔 헷갈려요 켜기/끄기 (단어 문서에 hard 저장 → 나중에 헷갈리는 단어만 테스트)
+  window.toggleHard = async function(e) {
+    e.stopPropagation(); // 카드가 뒤집히지 않게
+    const w = currentWords[fcIndex];
+    if (!w || !w.id) return;
+    const next = !w.hard;
+    w.hard = next;
+    renderHardBtn();
+    try {
+      await setDoc(doc(db, "users", currentChild, "units", currentUnit.id, "words", w.id), { hard: next }, { merge: true });
+    } catch (err) {
+      w.hard = !next;
+      renderHardBtn();
+      alert("저장하지 못했어요. 인터넷 연결을 확인해 주세요.");
+    }
   };
 
   window.speakWord = function(e) {
@@ -614,26 +807,19 @@
   window.startSpelling = async function(mode) {
     spMode = mode;
     wrongWords = [];
-    document.getElementById("sp-title").textContent = mode === "all" ? "스펠링 퀴즈" : "틀린 단어 퀴즈";
-    document.getElementById("sp-back-btn").onclick = () => showScreen("menu");
-    if (mode === "all") {
+    document.getElementById("sp-title").textContent =
+      mode === "all" ? "스펠링 퀴즈" : mode === "hard" ? "헷갈리는 단어 퀴즈" : "틀린 단어 퀴즈";
+    document.getElementById("sp-back-btn").onclick = () => showScreen(mode === "wrong" ? "menu" : "mode");
+    if (mode === "all" || mode === "hard") {
       // 화면 먼저 전환 + 로딩 표시 (네트워크 대기 중 멈춘 것처럼 보이지 않게)
       spShowMessage("단어 불러오는 중...", "");
       showScreen("spelling");
-      let snap;
-      try {
-        snap = await getDocs(collection(db, "users", currentChild, "units", currentUnit.id, "words"));
-      } catch (err) {
+      const words = await loadUnitWords();
+      if (!words) {
         spShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
         return;
       }
-      // 오프라인 상태에서 캐시에도 없는 단원이면 빈 결과가 옴 → 실패로 안내
-      if (snap.empty && snap.metadata.fromCache) {
-        spShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
-        return;
-      }
-      currentWords = snap.docs.map(d => d.data());
-      shuffle(currentWords);
+      currentWords = shuffle(mode === "hard" ? words.filter(w => w.hard) : words);
     } else {
       currentWords = shuffle([...sessionWords]);
       showScreen("spelling");
@@ -710,11 +896,17 @@
       // 스펠링 퀴즈 완료
       if (wrongWords.length === 0) {
         // 전부 정답!
-        saveProgress();
         playApplause();
         document.getElementById("complete-title").textContent = "모두 정답! 🎉";
-        document.getElementById("complete-desc").textContent =
-          `${currentUnit.name} 단원을 완료했어요! 대단해요!`;
+        if (spMode === "hard") {
+          // 일부 단어만 푼 것이므로 단원 완료 표시는 하지 않음
+          document.getElementById("complete-desc").textContent =
+            `헷갈리던 단어 ${currentWords.length}개를 모두 맞혔어요! 대단해요!`;
+        } else {
+          saveProgress();
+          document.getElementById("complete-desc").textContent =
+            `${currentUnit.name} 단원을 완료했어요! 대단해요!`;
+        }
         showScreen("complete");
       } else {
         // 틀린 단어 있음 → 메뉴로, 틀린 단어 학습 활성화
@@ -737,6 +929,384 @@
   // 스펠링 끝나면:
   //   - 또 틀린 게 있으면 → 다시 플래시카드("wrong")
   //   - 다 맞으면 → 완료
+
+  // ════════════════════════════════════
+  // ── 학생: 뜻 맞히기 (영어 → 한글 입력) ──
+  // ════════════════════════════════════
+  let mqWords = [];
+  let mqIndex = 0;
+  let mqCorrect = 0;
+  let mqAnswered = false;   // 현재 문제를 이미 채점했는지
+  let mqWasWrong = false;   // 현재 문제가 오답 처리됐는지 ("내 답도 맞아요"로 되돌릴 때 사용)
+
+  // 괄호 속 설명과 ~, 공백, 마침표 등을 지워 비교하기 쉽게 만든다
+  function normMeaning(s) {
+    return s.replace(/\([^)]*\)|（[^）]*）/g, "").replace(/[~∼～…·.\s]/g, "").trim();
+  }
+  // 저장된 뜻("얻다 / 증가하다", "임무, 사명" 등)을 정답 후보들로 쪼갠다
+  function meaningCandidates(stored) {
+    return stored.replace(/\([^)]*\)|（[^）]*）/g, " ")
+      .split(/[\/,;·、，；.]/).map(normMeaning).filter(Boolean);
+  }
+  // 입력이 정답 후보 중 하나(또는 여러 후보를 나열한 것)와 같으면 정답
+  function isMeaningCorrect(input, stored) {
+    const cands = meaningCandidates(stored);
+    const parts = input.replace(/\([^)]*\)|（[^）]*）/g, " ")
+      .split(/[\/,;·、，；.]/).map(normMeaning).filter(Boolean);
+    if (parts.length === 0) return false;
+    return parts.every(p => cands.includes(p));
+  }
+
+  function mqShowMessage(main, sub) {
+    document.getElementById("mq-word").textContent = main;
+    document.getElementById("mq-input").value = "";
+    document.getElementById("mq-result").textContent = sub;
+    document.getElementById("mq-result").className = "result-msg";
+    document.getElementById("mq-progress").textContent = "";
+    ["mq-next-btn", "mq-agree-btn"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("mq-check-btn").disabled = true;
+  }
+
+  window.startMeaning = async function(mode) {
+    document.getElementById("mq-title").textContent = mode === "hard" ? "헷갈리는 단어 뜻 맞히기" : "뜻 맞히기";
+    document.getElementById("mq-back-btn").onclick = () => showScreen("mode");
+    mqShowMessage("단어 불러오는 중...", "");
+    showScreen("meaning");
+    const words = await loadUnitWords();
+    if (!words) {
+      mqShowMessage("불러오기 실패 😢", "인터넷 연결을 확인하고 뒤로 갔다가 다시 시도해 주세요");
+      return;
+    }
+    mqWords = shuffle(mode === "hard" ? words.filter(w => w.hard) : words);
+    if (mqWords.length === 0) { alert("단어가 없습니다!"); showScreen("menu"); return; }
+    mqIndex = 0;
+    mqCorrect = 0;
+    renderMeaning();
+  };
+
+  function renderMeaning() {
+    const w = mqWords[mqIndex];
+    mqAnswered = false;
+    mqWasWrong = false;
+    document.getElementById("mq-word").textContent = w.word;
+    document.getElementById("mq-input").value = "";
+    document.getElementById("mq-input").disabled = false;
+    document.getElementById("mq-result").textContent = "";
+    document.getElementById("mq-result").className = "result-msg";
+    document.getElementById("mq-progress").textContent = `${mqIndex + 1} / ${mqWords.length}`;
+    document.getElementById("mq-check-btn").disabled = false;
+    ["mq-next-btn", "mq-agree-btn"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("mq-input").focus();
+  }
+
+  window.speakMeaningWord = function() { speak(mqWords[mqIndex]?.word); };
+
+  window.checkMeaning = function() {
+    if (mqAnswered) return;
+    const input = document.getElementById("mq-input").value;
+    if (!input.trim()) return;
+    const w = mqWords[mqIndex];
+    const result = document.getElementById("mq-result");
+    mqAnswered = true;
+    document.getElementById("mq-check-btn").disabled = true;
+    document.getElementById("mq-input").disabled = true;
+    if (isMeaningCorrect(input, w.meaning)) {
+      mqCorrect++;
+      result.textContent = `정답! 🎉  (${w.meaning})`;
+      result.className = "result-msg result-correct";
+      playSound("correct");
+    } else {
+      mqWasWrong = true;
+      result.textContent = `아쉬워요 😢  정답: ${w.meaning}`;
+      result.className = "result-msg result-wrong";
+      playSound("wrong");
+      document.getElementById("mq-agree-btn").classList.remove("hidden");
+    }
+    document.getElementById("mq-next-btn").classList.remove("hidden");
+  };
+
+  // 비슷한 뜻을 적었는데 오답 처리됐을 때, 아이가 직접 정답으로 바꾸는 안전장치
+  window.acceptMeaning = function() {
+    if (!mqWasWrong) return;
+    mqWasWrong = false;
+    mqCorrect++;
+    const result = document.getElementById("mq-result");
+    result.textContent = `맞게 처리했어요 👍  (${mqWords[mqIndex].meaning})`;
+    result.className = "result-msg result-correct";
+    document.getElementById("mq-agree-btn").classList.add("hidden");
+  };
+
+  document.getElementById("mq-input").addEventListener("keydown", e => {
+    if (e.isComposing || e.keyCode === 229) return; // 한글 조합 중 Enter는 무시
+    if (e.key === "Enter") window.checkMeaning();
+  });
+
+  window.mqNext = function() {
+    if (mqIndex < mqWords.length - 1) {
+      mqIndex++;
+      renderMeaning();
+      return;
+    }
+    // 끝: 점수 안내 (단원 완료 표시는 스펠링 퀴즈 기준이라 여기서는 하지 않음)
+    const total = mqWords.length;
+    if (mqCorrect === total) playApplause();
+    document.getElementById("complete-title").textContent =
+      mqCorrect === total ? "모두 정답! 🎉" : "뜻 맞히기 끝!";
+    document.getElementById("complete-desc").textContent =
+      `${total}개 중 ${mqCorrect}개를 맞혔어요.`;
+    showScreen("complete");
+  };
+
+  // ════════════════════════════════════
+  // ── 학생: 받아쓰기 (정해진 간격으로 단어를 읽어줌, 채점 없음) ──
+  // ════════════════════════════════════
+  let wakeLock = null;
+  let dictWords = [];       // 마지막으로 불러온 단원 단어 (정답 목록 표시용)
+
+  async function acquireWakeLock() {
+    try {
+      if ("wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch (err) { wakeLock = null; }
+  }
+  function releaseWakeLock() {
+    try { wakeLock && wakeLock.release(); } catch (err) {}
+    wakeLock = null;
+  }
+  // 탭이 다시 보이면 화면 켜짐 유지를 다시 요청 (브라우저가 자동으로 풀어버림)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && dict && !dict.paused) acquireWakeLock();
+  });
+
+  // 타이머·음성·화면 켜짐 유지를 모두 정리
+  function stopDictationTimers() {
+    if (dict && dict.tickId) clearInterval(dict.tickId);
+    dict = null;
+    speechSynthesis.cancel();
+    releaseWakeLock();
+  }
+
+  function dictShow(panel) {
+    ["dict-setup", "dict-run", "dict-result"].forEach(id =>
+      document.getElementById(id).classList.toggle("hidden", id !== panel));
+  }
+
+  window.startDictationSetup = async function() {
+    if (dict) stopDictationTimers();
+    document.getElementById("dict-setup-info").textContent = "단어 불러오는 중...";
+    document.getElementById("dict-start-btn").disabled = true;
+    document.getElementById("dict-wake-note").textContent = "";
+    dictShow("dict-setup");
+    showScreen("dictation");
+    const words = await loadUnitWords();
+    if (!words || words.length === 0) {
+      document.getElementById("dict-setup-info").textContent =
+        words ? "단어가 없습니다!" : "불러오기 실패 😢 인터넷 연결을 확인하고 다시 시도해 주세요";
+      return;
+    }
+    dictWords = words;
+    document.getElementById("dict-setup-info").textContent =
+      `${currentUnit.name} · 단어 ${words.length}개를 순서대로 불러줘요. 단어마다 두 번씩 읽어요.`;
+    document.getElementById("dict-wake-note").textContent = ("wakeLock" in navigator)
+      ? "받아쓰는 동안 화면이 꺼지지 않게 해요."
+      : "이 기기는 화면 켜짐 유지를 지원하지 않아요. 화면이 꺼지면 멈출 수 있으니 화면을 켜 두세요.";
+    document.getElementById("dict-start-btn").disabled = false;
+  };
+
+  // 한 단어 읽기: 단어만 읽는다. 첫 읽기가 끝나면 5초 뒤 반복하도록 표시
+  function dictSpeakFirst() {
+    const d = dict;
+    speechSynthesis.cancel();
+    const word = makeUtter(d.words[d.idx].word, 0.8);
+    word.onend = () => {
+      if (dict === d && d.repeatAt === null) d.repeatAt = d.elapsed + 5000;
+    };
+    speechSynthesis.speak(word);
+  }
+  function dictSpeakAgain() {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(makeUtter(dict.words[dict.idx].word, 0.8));
+  }
+
+  function dictRenderWord() {
+    document.getElementById("dict-progress").textContent = `${dict.idx + 1} / ${dict.words.length}`;
+    dictRenderTimer();
+  }
+  function dictRenderTimer() {
+    const left = Math.max(0, Math.ceil((dict.interval * 1000 - dict.elapsed) / 1000));
+    document.getElementById("dict-timer").textContent = left;
+  }
+
+  function dictBeginWord() {
+    dict.elapsed = 0;
+    dict.repeatAt = null;
+    dict.repeated = false;
+    dictRenderWord();
+    dictSpeakFirst();
+  }
+
+  function dictAdvance() {
+    if (dict.idx < dict.words.length - 1) {
+      dict.idx++;
+      dictBeginWord();
+    } else {
+      dictFinish(dict.words.length);
+    }
+  }
+
+  function dictTick() {
+    if (!dict || dict.paused) return;
+    const now = performance.now();
+    dict.elapsed += now - dict.last;
+    dict.last = now;
+    // 두 번째 읽기: 첫 읽기가 끝난 5초 뒤 (끝 신호를 못 받으면 11초에 읽음)
+    const due = dict.repeatAt !== null ? dict.repeatAt : 11000;
+    if (!dict.repeated && dict.elapsed >= due) {
+      dict.repeated = true;
+      dictSpeakAgain();
+    }
+    if (dict.elapsed >= dict.interval * 1000) {
+      dictAdvance();
+      return;
+    }
+    dictRenderTimer();
+  }
+
+  // 시작 버튼을 누른 순간(사용자 터치)에 첫 단어를 읽어야 브라우저가 소리를 허용한다
+  window.startDictation = function() {
+    const interval = parseInt(document.getElementById("dict-interval").value, 10) || 30;
+    dict = {
+      words: dictWords, idx: 0, interval, elapsed: 0, repeatAt: null, repeated: false,
+      paused: false, last: performance.now(), tickId: null
+    };
+    dictShow("dict-run");
+    document.getElementById("dict-pause-btn").textContent = "⏸ 일시정지";
+    document.getElementById("dict-icon").textContent = "🎧";
+    document.getElementById("dict-status").textContent = "듣고 공책에 쓰세요";
+    acquireWakeLock();
+    dictBeginWord();
+    dict.tickId = setInterval(dictTick, 250);
+  };
+
+  window.dictReplay = function() {
+    if (!dict || dict.paused) return;
+    dictSpeakAgain();
+  };
+
+  window.dictTogglePause = function() {
+    if (!dict) return;
+    dict.paused = !dict.paused;
+    const btn = document.getElementById("dict-pause-btn");
+    if (dict.paused) {
+      speechSynthesis.cancel();
+      btn.textContent = "▶ 계속하기";
+      document.getElementById("dict-icon").textContent = "⏸";
+      document.getElementById("dict-status").textContent = "잠시 멈췄어요";
+    } else {
+      dict.last = performance.now();
+      btn.textContent = "⏸ 일시정지";
+      document.getElementById("dict-icon").textContent = "🎧";
+      document.getElementById("dict-status").textContent = "듣고 공책에 쓰세요";
+      acquireWakeLock();
+    }
+  };
+
+  window.dictSkip = function() {
+    if (!dict || dict.paused) return;
+    dictAdvance();
+  };
+
+  // 그만하기: 지금까지 읽은 단어의 정답 목록을 보여준다
+  window.dictStop = function() {
+    if (!dict) return;
+    if (!confirm("받아쓰기를 그만할까요? 지금까지 읽은 단어의 정답을 보여줘요.")) return;
+    dictFinish(dict.idx + 1);
+  };
+
+  // 뒤로 가기: 진행 중이면 확인 후 학습 메뉴로
+  window.leaveDictation = function() {
+    if (dict && !confirm("받아쓰기를 멈추고 나갈까요?")) return;
+    showScreen("menu");
+  };
+
+  function dictFinish(count) {
+    stopDictationTimers();
+    const box = document.getElementById("dict-answers");
+    box.innerHTML = "";
+    dictWords.slice(0, count).forEach((w, i) => {
+      const row = document.createElement("div");
+      row.className = "dict-row";
+      const num = document.createElement("span");
+      num.className = "dict-num";
+      num.textContent = (i + 1) + ".";
+      const text = document.createElement("div");
+      text.className = "dict-text";
+      const en = document.createElement("div");
+      en.className = "dict-en";
+      en.textContent = w.word;
+      const ko = document.createElement("div");
+      ko.className = "dict-ko";
+      ko.textContent = w.meaning;
+      text.append(en, ko);
+      const sound = document.createElement("button");
+      sound.className = "btn-sound dict-sound";
+      sound.textContent = "🔊";
+      sound.onclick = () => speak(w.word);
+      const hard = document.createElement("button");
+      hard.className = "btn-hard dict-hard" + (w.hard ? " on" : "");
+      hard.setAttribute("aria-pressed", w.hard ? "true" : "false");
+      hard.innerHTML = "🤔";
+      hard.title = "헷갈려요";
+      hard.onclick = async () => {
+        const next = !w.hard;
+        w.hard = next;
+        hard.classList.toggle("on", next);
+        hard.setAttribute("aria-pressed", next ? "true" : "false");
+        try {
+          await setDoc(doc(db, "users", currentChild, "units", currentUnit.id, "words", w.id), { hard: next }, { merge: true });
+        } catch (err) {
+          w.hard = !next;
+          hard.classList.toggle("on", !next);
+          alert("저장하지 못했어요. 인터넷 연결을 확인해 주세요.");
+        }
+      };
+      row.append(num, text, hard, sound);
+      box.appendChild(row);
+    });
+    dictShow("dict-result");
+  }
+
+  // ════════════════════════════════════
+  // ── 학생: 단원 삭제 ──
+  // ════════════════════════════════════
+  // 단어(하위 문서)를 먼저 모두 지우고 단원 문서를 지운다. 관리자 화면에서도 같이 쓴다.
+  async function deleteUnitDocs(child, unitId) {
+    const wordSnap = await getDocs(collection(db, "users", child, "units", unitId, "words"));
+    await Promise.all(wordSnap.docs.map(w => deleteDoc(w.ref)));
+    await deleteDoc(doc(db, "users", child, "units", unitId));
+  }
+
+  window.deleteCurrentUnit = async function() {
+    if (!currentUnit) return;
+    const n = currentUnit.wordCount || 0;
+    if (!confirm(`「${currentUnit.name}」 단원과 단어 ${n}개가 영구 삭제돼요.\n삭제하면 되돌릴 수 없어요. 삭제할까요?`)) return;
+    if (!navigator.onLine) { alert("인터넷에 연결된 상태에서 삭제해 주세요."); return; }
+    const btn = document.getElementById("btn-delete-unit");
+    btn.disabled = true;
+    btn.textContent = "삭제 중...";
+    try {
+      await deleteUnitDocs(currentChild, currentUnit.id);
+      currentUnit = null;
+      goToUnits();
+    } catch (err) {
+      alert("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🗑 이 단원 삭제";
+    }
+  };
 
   // ════════════════════════════════════
   // ── 진도 저장 ──
@@ -776,13 +1346,18 @@
 
   speechSynthesis.addEventListener("voiceschanged", () => { cachedVoice = null; getEnglishVoice(); });
 
-  function speakTTS(text) {
-    speechSynthesis.cancel(); // 연타 시 발음이 대기열에 쌓여 버벅이는 것 방지
+  function makeUtter(text, rate) {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "en-US";
+    if (rate) utter.rate = rate;
     const voice = getEnglishVoice();
     if (voice) utter.voice = voice;
-    speechSynthesis.speak(utter);
+    return utter;
+  }
+
+  function speakTTS(text) {
+    speechSynthesis.cancel(); // 연타 시 발음이 대기열에 쌓여 버벅이는 것 방지
+    speechSynthesis.speak(makeUtter(text));
   }
 
   // ════════════════════════════════════
@@ -916,13 +1491,7 @@
   window.deleteUnit = async function(e, id) {
     e.stopPropagation();
     if (!confirm("이 단원과 모든 단어를 삭제할까요?")) return;
-    // 단어 먼저 전부 삭제
-    const wordSnap = await getDocs(collection(db, "users", adminChild, "units", id, "words"));
-    for (const w of wordSnap.docs) {
-      await deleteDoc(doc(db, "users", adminChild, "units", id, "words", w.id));
-    }
-    // 단원 삭제
-    await deleteDoc(doc(db, "users", adminChild, "units", id));
+    await deleteUnitDocs(adminChild, id);
     if (adminUnit?.id === id) { adminUnit = null; document.getElementById("admin-unit-label").textContent = "단원을 선택하세요"; document.getElementById("admin-word-list").innerHTML = ""; document.getElementById("admin-word-count").textContent = "0"; }
     loadAdminUnits();
   };
